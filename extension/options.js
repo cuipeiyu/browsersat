@@ -54,9 +54,11 @@ async function checkAndOffer() {
     // Nothing in the cloud yet — the only sensible action is uploading local.
     show('Connection OK. The cloud is empty — uploading this browser\'s bookmarks…', 'ok');
     const done = await send({ type: 'firstSync', mode: 'local' });
-    info.textContent = done && done.ok !== false
-      ? 'First sync complete: local bookmarks uploaded as the initial cloud copy.'
-      : `Upload failed: ${done ? done.error || done.reason : 'no response'}`;
+    if (done && done.ok !== false) {
+      show('All set — local bookmarks uploaded as the initial cloud copy. Sync is now active. You can close this page.', 'ok');
+    } else {
+      show(`Upload failed: ${done ? done.error || done.reason : 'no response'}`, 'err');
+    }
     return;
   }
 
@@ -84,7 +86,7 @@ async function applyChoice() {
       const ops = res.ops
         ? ` created ${res.ops.created}, updated ${res.ops.updated}, moved ${res.ops.moved}, removed ${res.ops.removed}`
         : '';
-      show(`Done.${ops}`, 'ok');
+      show(`Done.${ops} Sync is now active. You can close this page.`, 'ok');
       document.getElementById('firstSync').hidden = true;
     } else {
       show(`Failed: ${res ? res.error || res.reason : 'no response'}`, 'err');
@@ -94,11 +96,12 @@ async function applyChoice() {
   }
 }
 
+// Status messages persist until the next action replaces them — no auto-clear,
+// so results (and errors) stay readable.
 function show(text, cls) {
   const status = document.getElementById('status');
   status.textContent = text;
   status.className = cls;
-  setTimeout(() => { status.textContent = ''; }, 5000);
 }
 
 document.getElementById('save').addEventListener('click', async () => {
