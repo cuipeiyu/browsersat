@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Browsersat Settings</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.2rem; }
+  label { display: block; margin-top: 1rem; font-weight: 600; font-size: 0.9rem; }
+  input[type="text"], input[type="password"] { width: 100%; box-sizing: border-box; padding: 0.5rem;
+    margin-top: 0.25rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; }
+  input[type="checkbox"] { margin-right: 0.4rem; }
+  button { margin-top: 1.25rem; padding: 0.5rem 1.5rem; border: 0; border-radius: 6px;
+    background: #1a73e8; color: #fff; font-size: 0.9rem; cursor: pointer; }
+  button:hover { background: #1765cc; }
+  .hint { margin-top: 0.25rem; font-weight: 400; font-size: 0.78rem; color: #666; }
+  #status { margin-top: 1rem; font-size: 0.85rem; }
+  .ok { color: #188038; } .err { color: #d93025; }
+  #firstSync { margin-top: 1.5rem; border-top: 1px solid #ddd; padding-top: 1rem; }
+  #firstSync h2 { font-size: 1rem; }
+  .checkinfo { font-size: 0.85rem; margin: 0.5rem 0; color: #333; }
+  .choice { margin: 0.5rem 0; font-size: 0.85rem; line-height: 1.45; }
+  .choice input { vertical-align: -2px; margin-right: 0.4rem; }
+  .warn { color: #b06000; }
+</style>
+</head>
+<body>
+<h1>Browsersat Settings</h1>
+
+<label for="serverUrl">Server URL
+  <input id="serverUrl" type="text" placeholder="https://browsersat.your-name.workers.dev">
+  <div class="hint">Your deployed Cloudflare Worker URL (no trailing path — /bookmarks is appended automatically)</div>
+</label>
+
+<label for="token">Token
+  <input id="token" type="password" placeholder="AUTH_TOKEN value configured on the Worker">
+</label>
+
+<label for="device">Device name
+  <input id="device" type="text" placeholder="e.g. work-laptop">
+  <div class="hint">A label recorded with each backup; optional</div>
+</label>
+
+<label for="gzip">
+  <input id="gzip" type="checkbox"> Compress uploads (gzip)
+  <div class="hint">Safe to leave on; reduces upload size for large bookmark sets</div>
+</label>
+
+<button id="save">Save &amp; check connection</button>
+<div id="status"></div>
+
+<div id="firstSync" hidden>
+  <h2>First sync</h2>
+  <div id="checkResult" class="checkinfo"></div>
+  <p class="hint">The cloud and this browser both hold bookmarks. Choose what happens now — afterwards, changes are kept in sync automatically.</p>
+  <div class="choice">
+    <label><input type="radio" name="mode" value="cloud" checked>
+      <b>Use cloud</b> — replace this browser's bookmarks with the cloud copy.
+      <span class="warn">Bookmarks that exist only here will be deleted.</span></label>
+  </div>
+  <div class="choice">
+    <label><input type="radio" name="mode" value="merge">
+      <b>Merge</b> — keep everything here and add whatever only exists in the cloud. Nothing is deleted.</label>
+  </div>
+  <div class="choice">
+    <label><input type="radio" name="mode" value="local">
+      <b>Use this browser</b> — upload this browser's bookmarks to the cloud, replacing the cloud copy.
+      <span class="warn">The cloud copy (and its history gap) is overwritten; the previous snapshot stays in history.</span></label>
+  </div>
+  <button id="apply">Apply choice</button>
+</div>
+
+<script src="options.js"></script>
+</body>
+</html>

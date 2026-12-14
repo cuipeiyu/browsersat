@@ -1,0 +1,3 @@
+# Local development / test secret. Copy to .dev.vars and adjust as needed.
+# In production, set the real secret with: npx wrangler secret put AUTH_TOKEN
+AUTH_TOKEN=browsersat-test-token

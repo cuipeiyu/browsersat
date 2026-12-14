@@ -1,0 +1,30 @@
+{
+  "name": "browsersat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  // R2 binding. The "Deploy to Cloudflare" button provisions this bucket
+  // automatically. For CLI deploys, create it first:
+  //   npx wrangler r2 bucket create browsersat-data
+  // Keep the bucket private: no r2.dev public access, no custom domain, no S3 API token.
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "browsersat-data"
+    }
+  ],
+  // Monthly cron (UTC): delete the previous month's history snapshots.
+  // Client-side lazy cleanup and an optional bucket lifecycle rule act as extra safety nets.
+  "triggers": {
+    "crons": ["0 0 20 * *"]
+  }
+  // Optional: serve on your own domain instead of the default workers.dev URL.
+  // Uncomment and adjust; requires the domain's zone in the same Cloudflare account:
+  // "routes": [
+  //   { "pattern": "example.com/browsersat*", "custom_domain": false }
+  // ]
+  // AUTH_TOKEN is a secret, set it once after the first deploy:
+  //   npx wrangler secret put AUTH_TOKEN
+}
