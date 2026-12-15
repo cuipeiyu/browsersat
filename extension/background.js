@@ -101,6 +101,28 @@ async function countBookmarks() {
 }
 
 /**
+ * Lightweight connectivity/auth probe used by the popup on open.
+ * 200/304/404 all mean "server reachable and token accepted" (404 just
+ * means the cloud is still empty); anything else is an error to show.
+ */
+async function pingNow() {
+  const cfg = await chrome.storage.local.get(DEFAULTS);
+  if (!isConfigured(cfg)) return { ok: false, reason: 'not-configured' };
+  try {
+    const meta = await headLatest(cfg);
+    if (meta.status === 200 || meta.status === 304 || meta.status === 404) {
+      return { ok: true, status: meta.status };
+    }
+    if (meta.status === 401 || meta.status === 403) {
+      return { ok: false, error: `Unauthorized (${meta.status})` };
+    }
+    return { ok: false, error: `Server returned ${meta.status}${meta.error ? `: ${meta.error}` : ''}` };
+  } catch (e) {
+    return { ok: false, error: `Cannot reach server: ${e.message || e}` };
+  }
+}
+
+/**
  * Verify the server config works and report what is on both sides.
  * Used by the options page to present the first-sync choices.
  */
@@ -348,6 +370,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       sendResponse(await restoreNow().catch((e) => ({ ok: false, error: String(e) })));
     } else if (msg.type === 'check') {
       sendResponse(await checkConnection().catch((e) => ({ ok: false, error: String(e) })));
+    } else if (msg.type === 'ping') {
+      sendResponse(await pingNow().catch((e) => ({ ok: false, error: String(e) })));
     } else if (msg.type === 'firstSync') {
       sendResponse(await firstSync(msg.mode).catch((e) => ({ ok: false, error: String(e) })));
     }

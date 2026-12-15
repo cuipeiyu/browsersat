@@ -115,4 +115,14 @@ document.getElementById('opts').addEventListener('click', (e) => {
   chrome.runtime.openOptionsPage();
 });
 
-refresh();
+// Silent health check on open: show a message only when something is wrong.
+(async () => {
+  const state = await refresh();
+  if (!state.configured) return;
+  const ping = await chrome.runtime.sendMessage({ type: 'ping' });
+  if (ping && ping.ok === false) {
+    const result = document.getElementById('result');
+    result.textContent = i18n('pingFailed', [ping.error || ping.reason || i18n('actionFailed')]);
+    result.className = 'err';
+  }
+})();
