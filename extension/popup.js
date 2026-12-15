@@ -1,13 +1,27 @@
+const i18n = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
+
+// Apply static labels — __MSG_x__ substitution in HTML only works for packed
+// extensions, so unpacked (developer) loads need explicit injection.
+for (const el of document.querySelectorAll('[data-i18n]')) {
+  const msg = chrome.i18n.getMessage(el.dataset.i18n);
+  if (msg) el.textContent = msg;
+}
+
 function fmtTime(ms) {
-  if (!ms) return 'never';
+  if (!ms) return i18n('never');
   return new Date(ms).toLocaleString();
 }
 
 function fmtIn(ms) {
   const s = Math.round((ms - Date.now()) / 1000);
-  if (s <= 0) return 'due now';
-  if (s < 60) return `in ${s}s`;
-  return `in ${Math.floor(s / 60)}m ${s % 60}s`;
+  if (s <= 0) return i18n('dueNow');
+  if (s < 60) return i18n('inSeconds', [String(s)]);
+  return i18n('inMinutes', [String(Math.floor(s / 60)), String(s % 60)]);
+}
+
+function nextCheckText(at) {
+  if (!at) return i18n('nextCheckUnscheduled');
+  return i18n('nextCheck', [new Date(at).toLocaleTimeString(), fmtIn(at)]);
 }
 
 async function refresh() {
@@ -20,15 +34,13 @@ async function refresh() {
 
   dot.classList.toggle('on', state.configured);
   elState.textContent = state.restoring
-    ? 'Restoring…'
+    ? i18n('stateRestoring')
     : state.configured
-      ? 'Active'
-      : 'Not configured';
+      ? i18n('stateActive')
+      : i18n('stateNotConfigured');
   elSrv.textContent = state.serverUrl || '—';
-  elLast.textContent = `Last backup: ${fmtTime(state.lastSyncAt)}`;
-  elNext.textContent = state.nextPollAt
-    ? `Next check: ${new Date(state.nextPollAt).toLocaleTimeString()} (${fmtIn(state.nextPollAt)})`
-    : 'Next check: not scheduled (reload the extension)';
+  elLast.textContent = i18n('lastBackup', [fmtTime(state.lastSyncAt)]);
+  elNext.textContent = nextCheckText(state.nextPollAt);
   lastState = state;
   return state;
 }
@@ -45,29 +57,33 @@ setInterval(() => {
     }
     return;
   }
-  const elNext = document.getElementById('next');
-  elNext.textContent = `Next check: ${new Date(lastState.nextPollAt).toLocaleTimeString()} (${fmtIn(lastState.nextPollAt)})`;
+  document.getElementById('next').textContent = nextCheckText(lastState.nextPollAt);
 }, 1000);
 
-async function run(button, msgType, busyLabel) {
+async function run(button, msgType, busyKey) {
   const result = document.getElementById('result');
   const original = button.textContent;
   button.disabled = true;
-  button.textContent = busyLabel;
+  button.textContent = i18n(busyKey);
   result.textContent = '';
   result.className = '';
   try {
     const res = await chrome.runtime.sendMessage({ type: msgType });
     if (res && res.ok) {
-      let detail = msgType === 'backup'
-        ? (res.skipped ? 'Already up to date.' : 'Backup complete.')
-        : `Restore complete (${res.ops ? `${res.ops.created} created, ${res.ops.updated} updated, ${res.ops.moved} moved, ${res.ops.removed} removed` : 'no changes'}).`;
+      const detail = msgType === 'backup'
+        ? (res.skipped ? i18n('alreadyUpToDate') : i18n('backupComplete'))
+        : i18n('restoreComplete', [
+            String(res.ops ? res.ops.created : 0),
+            String(res.ops ? res.ops.updated : 0),
+            String(res.ops ? res.ops.moved : 0),
+            String(res.ops ? res.ops.removed : 0),
+          ]);
       result.textContent = detail;
       result.className = 'ok';
     } else {
       const reason = res && res.reason === 'not-configured'
-        ? 'Configure server URL and token first.'
-        : (res && (res.error || res.reason)) || 'Failed.';
+        ? i18n('notConfiguredReason')
+        : (res && (res.error || res.reason)) || i18n('actionFailed');
       result.textContent = reason;
       result.className = 'err';
     }
@@ -81,8 +97,8 @@ async function run(button, msgType, busyLabel) {
   }
 }
 
-document.getElementById('backup').addEventListener('click', (e) => run(e.target, 'backup', 'Backing up…'));
-document.getElementById('restore').addEventListener('click', (e) => run(e.target, 'restore', 'Restoring…'));
+document.getElementById('backup').addEventListener('click', (e) => run(e.target, 'backup', 'backupBusy'));
+document.getElementById('restore').addEventListener('click', (e) => run(e.target, 'restore', 'restoreBusy'));
 document.getElementById('opts').addEventListener('click', (e) => {
   e.preventDefault();
   chrome.runtime.openOptionsPage();

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Browsersat Settings</title>
+<title>Browsersat</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; color: #222; }
   h1 { font-size: 1.2rem; }
@@ -25,49 +25,49 @@
 </style>
 </head>
 <body>
-<h1>Browsersat Settings</h1>
+<h1 data-i18n="pageTitle"></h1>
 
-<label for="serverUrl">Server URL
-  <input id="serverUrl" type="text" placeholder="https://browsersat.your-name.workers.dev">
-  <div class="hint">Your deployed Cloudflare Worker URL (no trailing path — /bookmarks is appended automatically)</div>
+<label for="serverUrl"><span data-i18n="serverUrlLabel"></span>
+  <input id="serverUrl" type="text">
+  <div class="hint" data-i18n="serverUrlHint"></div>
 </label>
 
-<label for="token">Token
-  <input id="token" type="password" placeholder="AUTH_TOKEN value configured on the Worker">
+<label for="token"><span data-i18n="tokenLabel"></span>
+  <input id="token" type="password">
 </label>
 
-<label for="device">Device name
-  <input id="device" type="text" placeholder="e.g. work-laptop">
-  <div class="hint">A label recorded with each backup; optional</div>
+<label for="device"><span data-i18n="deviceLabel"></span>
+  <input id="device" type="text">
+  <div class="hint" data-i18n="deviceHint"></div>
 </label>
 
 <label for="gzip">
-  <input id="gzip" type="checkbox"> Compress uploads (gzip)
-  <div class="hint">Safe to leave on; reduces upload size for large bookmark sets</div>
+  <input id="gzip" type="checkbox"> <span data-i18n="gzipLabel"></span>
+  <div class="hint" data-i18n="gzipHint"></div>
 </label>
 
-<button id="save">Save &amp; check connection</button>
+<button id="save" data-i18n="saveAndCheck"></button>
 <div id="status"></div>
 
 <div id="firstSync" hidden>
-  <h2>First sync</h2>
+  <h2 data-i18n="firstSyncTitle"></h2>
   <div id="checkResult" class="checkinfo"></div>
-  <p class="hint">The cloud and this browser both hold bookmarks. Choose what happens now — afterwards, changes are kept in sync automatically.</p>
+  <p class="hint" data-i18n="firstSyncIntro"></p>
   <div class="choice">
     <label><input type="radio" name="mode" value="cloud" checked>
-      <b>Use cloud</b> — replace this browser's bookmarks with the cloud copy.
-      <span class="warn">Bookmarks that exist only here will be deleted.</span></label>
+      <b data-i18n="useCloud"></b><span data-i18n="useCloudDesc"></span>
+      <span class="warn" data-i18n="useCloudWarn"></span></label>
   </div>
   <div class="choice">
     <label><input type="radio" name="mode" value="merge">
-      <b>Merge</b> — keep everything here and add whatever only exists in the cloud. Nothing is deleted.</label>
+      <b data-i18n="mergeMode"></b><span data-i18n="mergeDesc"></span></label>
   </div>
   <div class="choice">
     <label><input type="radio" name="mode" value="local">
-      <b>Use this browser</b> — upload this browser's bookmarks to the cloud, replacing the cloud copy.
-      <span class="warn">The cloud copy (and its history gap) is overwritten; the previous snapshot stays in history.</span></label>
+      <b data-i18n="useLocal"></b><span data-i18n="useLocalDesc"></span>
+      <span class="warn" data-i18n="useLocalWarn"></span></label>
   </div>
-  <button id="apply">Apply choice</button>
+  <button id="apply" data-i18n="applyChoice"></button>
 </div>
 
 <script src="options.js"></script>

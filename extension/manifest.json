@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "Browsersat",
   "version": "0.1.0",
-  "description": "Self-hosted bookmark backup and sync. Pushes bookmarks to your own Cloudflare Worker and restores them anywhere.",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "bookmarks",
     "storage",

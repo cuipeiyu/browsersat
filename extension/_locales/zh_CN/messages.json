@@ -1,0 +1,109 @@
+{
+  "extDescription": {
+    "message": "自托管书签备份与同步。将书签推送到你自己的 Cloudflare Worker，可在任何设备恢复。"
+  },
+
+  "stateLoading": { "message": "加载中…" },
+  "stateRestoring": { "message": "正在恢复…" },
+  "stateActive": { "message": "已启用" },
+  "stateNotConfigured": { "message": "未配置" },
+  "lastBackup": { "message": "上次备份：$TIME$", "placeholders": { "time": { "content": "$1" } } },
+  "never": { "message": "从未" },
+  "nextCheck": { "message": "下次检查：$TIME$（$IN$）", "placeholders": { "time": { "content": "$1" }, "in": { "content": "$2" } } },
+  "nextCheckUnscheduled": { "message": "下次检查：未调度（请重新加载扩展）" },
+  "dueNow": { "message": "即将执行" },
+  "inSeconds": { "message": "$SEC$ 秒后", "placeholders": { "sec": { "content": "$1" } } },
+  "inMinutes": { "message": "$MIN$ 分 $SEC$ 秒后", "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } } },
+
+  "backupNow": { "message": "立即备份" },
+  "restoreNow": { "message": "立即恢复" },
+  "backupBusy": { "message": "正在备份…" },
+  "restoreBusy": { "message": "正在恢复…" },
+  "settings": { "message": "设置" },
+
+  "alreadyUpToDate": { "message": "内容无变化，已跳过。" },
+  "backupComplete": { "message": "备份完成。" },
+  "restoreComplete": {
+    "message": "恢复完成（新建 $CREATED$，更新 $UPDATED$，移动 $MOVED$，删除 $REMOVED$）。",
+    "placeholders": {
+      "created": { "content": "$1" },
+      "updated": { "content": "$2" },
+      "moved": { "content": "$3" },
+      "removed": { "content": "$4" }
+    }
+  },
+  "notConfiguredReason": { "message": "请先配置服务器地址和 Token。" },
+  "actionFailed": { "message": "操作失败。" },
+  "noResponse": { "message": "无响应" },
+
+  "pageTitle": { "message": "Browsersat 设置" },
+  "serverUrlLabel": { "message": "服务器地址" },
+  "serverUrlPlaceholder": { "message": "https://browsersat.your-name.workers.dev" },
+  "serverUrlHint": { "message": "你部署的 Cloudflare Worker 地址（末尾不带路径，/bookmarks 会自动拼接）" },
+  "tokenLabel": { "message": "Token" },
+  "tokenPlaceholder": { "message": "Worker 上配置的 AUTH_TOKEN 值" },
+  "deviceLabel": { "message": "设备名称" },
+  "devicePlaceholder": { "message": "例如：办公笔记本" },
+  "deviceHint": { "message": "随每次备份记录的标签，可留空" },
+  "gzipLabel": { "message": "压缩上传（gzip）" },
+  "gzipHint": { "message": "建议保持开启；书签较多时可显著减小上传体积" },
+  "saveAndCheck": { "message": "保存并检查连接" },
+
+  "invalidUrl": { "message": "服务器地址必须以 http:// 或 https:// 开头" },
+  "tokenRequired": { "message": "Token 不能为空" },
+  "saved": { "message": "已保存。" },
+  "checkingConnection": { "message": "正在检查连接…" },
+  "checkFailed": { "message": "检查失败：$REASON$", "placeholders": { "reason": { "content": "$1" } } },
+  "connectionOk": { "message": "连接正常。" },
+  "cloudEmpty": {
+    "message": "连接正常。云端暂无数据——正在上传本机书签…"
+  },
+  "allSet": { "message": "完成——本机书签已作为云端初始副本上传，同步已启用。可以关闭此页面。" },
+  "uploadFailed": { "message": "上传失败：$REASON$", "placeholders": { "reason": { "content": "$1" } } },
+  "unknownTime": { "message": "未知时间" },
+  "unknownDevice": { "message": "未知设备" },
+  "cloudInfo": {
+    "message": "云端：由“$DEVICE$”于 $TIME$ 上传。本机：$COUNT$ 条书签。",
+    "placeholders": {
+      "device": { "content": "$1" },
+      "time": { "content": "$2" },
+      "count": { "content": "$3" }
+    }
+  },
+  "firstSyncTitle": { "message": "首次同步" },
+  "firstSyncIntro": {
+    "message": "云端和本机都有书签数据。请选择现在如何处理——之后变更将自动保持同步。"
+  },
+  "useCloud": { "message": "以云端为准" },
+  "useCloudDesc": { "message": "——本机书签将被云端副本替换。" },
+  "useCloudWarn": { "message": "仅存在于本机的书签将被删除。" },
+  "mergeMode": { "message": "合并" },
+  "mergeDesc": { "message": "——保留本机全部书签，并把云端独有的书签添加进来。不删除任何内容。" },
+  "useLocal": { "message": "以本机为准" },
+  "useLocalDesc": { "message": "——把本机书签上传到云端并替换云端副本。" },
+  "useLocalWarn": {
+    "message": "云端副本将被覆盖；之前的快照仍保留在历史记录中。"
+  },
+  "applyChoice": { "message": "应用所选方式" },
+  "confirmUseCloud": {
+    "message": "以云端为准：仅存在于本机的书签将被删除。是否继续？"
+  },
+  "confirmUseLocal": {
+    "message": "以本机为准：云端快照将被本机书签替换，其他设备将在下次同步时拉取。是否继续？"
+  },
+  "syncing": { "message": "正在同步…" },
+  "doneWithOps": {
+    "message": "完成。$OPS$同步已启用，可以关闭此页面。",
+    "placeholders": { "ops": { "content": "$1" } }
+  },
+  "opsDetail": {
+    "message": "新建 $CREATED$，更新 $UPDATED$，移动 $MOVED$，删除 $REMOVED$。",
+    "placeholders": {
+      "created": { "content": "$1" },
+      "updated": { "content": "$2" },
+      "moved": { "content": "$3" },
+      "removed": { "content": "$4" }
+    }
+  },
+  "failedWithReason": { "message": "失败：$REASON$", "placeholders": { "reason": { "content": "$1" } } }
+}

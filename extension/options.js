@@ -1,4 +1,16 @@
 const DEFAULTS = { serverUrl: '', token: '', device: '', gzip: true };
+const i18n = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
+
+// Apply static labels and placeholders — __MSG_x__ substitution in HTML only
+// works for packed extensions, so unpacked loads need explicit injection.
+for (const el of document.querySelectorAll('[data-i18n]')) {
+  const msg = chrome.i18n.getMessage(el.dataset.i18n);
+  if (msg) el.textContent = msg;
+}
+document.title = i18n('pageTitle');
+document.getElementById('serverUrl').placeholder = i18n('serverUrlPlaceholder');
+document.getElementById('token').placeholder = i18n('tokenPlaceholder');
+document.getElementById('device').placeholder = i18n('devicePlaceholder');
 
 function send(msg) {
   return new Promise((resolve) => chrome.runtime.sendMessage(msg, resolve));
@@ -18,11 +30,11 @@ async function save() {
   const serverUrl = document.getElementById('serverUrl').value.trim();
   const token = document.getElementById('token').value.trim();
   if (!serverUrl.startsWith('http://') && !serverUrl.startsWith('https://')) {
-    show('Server URL must start with http:// or https://', 'err');
+    show(i18n('invalidUrl'), 'err');
     return false;
   }
   if (!token) {
-    show('Token is required', 'err');
+    show(i18n('tokenRequired'), 'err');
     return false;
   }
   await chrome.storage.local.set({
@@ -31,7 +43,7 @@ async function save() {
     device: document.getElementById('device').value.trim(),
     gzip: document.getElementById('gzip').checked,
   });
-  show('Saved.', 'ok');
+  show(i18n('saved'), 'ok');
   return true;
 }
 
@@ -41,55 +53,62 @@ async function checkAndOffer() {
   const box = document.getElementById('firstSync');
   const info = document.getElementById('checkResult');
   box.hidden = true;
-  show('Checking connection…', 'ok');
+  show(i18n('checkingConnection'), 'ok');
   const res = await send({ type: 'check' });
 
   if (!res || !res.ok) {
-    show(`Check failed: ${res ? res.error : 'no response from background'}`, 'err');
+    show(i18n('checkFailed', [res ? res.error : i18n('noResponse')]), 'err');
     return;
   }
-  show('Connection OK.', 'ok');
+  show(i18n('connectionOk'), 'ok');
 
   if (res.cloud === 'empty') {
     // Nothing in the cloud yet — the only sensible action is uploading local.
-    show('Connection OK. The cloud is empty — uploading this browser\'s bookmarks…', 'ok');
+    show(i18n('cloudEmpty'), 'ok');
     const done = await send({ type: 'firstSync', mode: 'local' });
     if (done && done.ok !== false) {
-      show('All set — local bookmarks uploaded as the initial cloud copy. Sync is now active. You can close this page.', 'ok');
+      show(i18n('allSet'), 'ok');
     } else {
-      show(`Upload failed: ${done ? done.error || done.reason : 'no response'}`, 'err');
+      show(i18n('uploadFailed', [done ? done.error || done.reason : i18n('noResponse')]), 'err');
     }
     return;
   }
 
-  const when = res.uploadedAt ? new Date(res.uploadedAt).toLocaleString() : 'unknown time';
-  info.textContent =
-    `Cloud: last uploaded by "${res.device || 'unknown device'}" at ${when}. ` +
-    `This browser: ${res.localCount} bookmarks.`;
+  const when = res.uploadedAt ? new Date(res.uploadedAt).toLocaleString() : i18n('unknownTime');
+  info.textContent = i18n('cloudInfo', [
+    res.device || i18n('unknownDevice'),
+    when,
+    String(res.localCount),
+  ]);
   box.hidden = false;
 }
 
 async function applyChoice() {
   const mode = document.querySelector('input[name="mode"]:checked').value;
   const warnings = {
-    cloud: 'Use cloud: bookmarks that exist only in THIS browser will be DELETED. Continue?',
-    local: 'Use this browser: the cloud snapshot will be REPLACED by this browser\'s bookmarks. Other devices will pull this on their next sync. Continue?',
+    cloud: 'confirmUseCloud',
+    local: 'confirmUseLocal',
   };
-  if (warnings[mode] && !confirm(warnings[mode])) return;
+  if (warnings[mode] && !confirm(i18n(warnings[mode]))) return;
 
   const button = document.getElementById('apply');
   button.disabled = true;
-  show('Syncing…', 'ok');
+  show(i18n('syncing'), 'ok');
   try {
     const res = await send({ type: 'firstSync', mode });
     if (res && res.ok !== false) {
       const ops = res.ops
-        ? ` created ${res.ops.created}, updated ${res.ops.updated}, moved ${res.ops.moved}, removed ${res.ops.removed}`
+        ? i18n('opsDetail', [
+            String(res.ops.created),
+            String(res.ops.updated),
+            String(res.ops.moved),
+            String(res.ops.removed),
+          ])
         : '';
-      show(`Done.${ops} Sync is now active. You can close this page.`, 'ok');
+      show(i18n('doneWithOps', [ops]), 'ok');
       document.getElementById('firstSync').hidden = true;
     } else {
-      show(`Failed: ${res ? res.error || res.reason : 'no response'}`, 'err');
+      show(i18n('failedWithReason', [res ? res.error || res.reason : i18n('noResponse')]), 'err');
     }
   } finally {
     button.disabled = false;

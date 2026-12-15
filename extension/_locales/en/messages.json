@@ -1,0 +1,109 @@
+{
+  "extDescription": {
+    "message": "Self-hosted bookmark backup and sync. Pushes bookmarks to your own Cloudflare Worker and restores them anywhere."
+  },
+
+  "stateLoading": { "message": "Loading…" },
+  "stateRestoring": { "message": "Restoring…" },
+  "stateActive": { "message": "Active" },
+  "stateNotConfigured": { "message": "Not configured" },
+  "lastBackup": { "message": "Last backup: $TIME$", "placeholders": { "time": { "content": "$1" } } },
+  "never": { "message": "never" },
+  "nextCheck": { "message": "Next check: $TIME$ ($IN$)", "placeholders": { "time": { "content": "$1" }, "in": { "content": "$2" } } },
+  "nextCheckUnscheduled": { "message": "Next check: not scheduled (reload the extension)" },
+  "dueNow": { "message": "due now" },
+  "inSeconds": { "message": "in $SEC$s", "placeholders": { "sec": { "content": "$1" } } },
+  "inMinutes": { "message": "in $MIN$m $SEC$s", "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } } },
+
+  "backupNow": { "message": "Backup now" },
+  "restoreNow": { "message": "Restore now" },
+  "backupBusy": { "message": "Backing up…" },
+  "restoreBusy": { "message": "Restoring…" },
+  "settings": { "message": "Settings" },
+
+  "alreadyUpToDate": { "message": "Already up to date." },
+  "backupComplete": { "message": "Backup complete." },
+  "restoreComplete": {
+    "message": "Restore complete ($CREATED$ created, $UPDATED$ updated, $MOVED$ moved, $REMOVED$ removed).",
+    "placeholders": {
+      "created": { "content": "$1" },
+      "updated": { "content": "$2" },
+      "moved": { "content": "$3" },
+      "removed": { "content": "$4" }
+    }
+  },
+  "notConfiguredReason": { "message": "Configure server URL and token first." },
+  "actionFailed": { "message": "Failed." },
+  "noResponse": { "message": "no response" },
+
+  "pageTitle": { "message": "Browsersat Settings" },
+  "serverUrlLabel": { "message": "Server URL" },
+  "serverUrlPlaceholder": { "message": "https://browsersat.your-name.workers.dev" },
+  "serverUrlHint": { "message": "Your deployed Cloudflare Worker URL (no trailing path — /bookmarks is appended automatically)" },
+  "tokenLabel": { "message": "Token" },
+  "tokenPlaceholder": { "message": "AUTH_TOKEN value configured on the Worker" },
+  "deviceLabel": { "message": "Device name" },
+  "devicePlaceholder": { "message": "e.g. work-laptop" },
+  "deviceHint": { "message": "A label recorded with each backup; optional" },
+  "gzipLabel": { "message": "Compress uploads (gzip)" },
+  "gzipHint": { "message": "Safe to leave on; reduces upload size for large bookmark sets" },
+  "saveAndCheck": { "message": "Save & check connection" },
+
+  "invalidUrl": { "message": "Server URL must start with http:// or https://" },
+  "tokenRequired": { "message": "Token is required" },
+  "saved": { "message": "Saved." },
+  "checkingConnection": { "message": "Checking connection…" },
+  "checkFailed": { "message": "Check failed: $REASON$", "placeholders": { "reason": { "content": "$1" } } },
+  "connectionOk": { "message": "Connection OK." },
+  "cloudEmpty": {
+    "message": "Connection OK. The cloud is empty — uploading this browser's bookmarks…"
+  },
+  "allSet": { "message": "All set — local bookmarks uploaded as the initial cloud copy. Sync is now active. You can close this page." },
+  "uploadFailed": { "message": "Upload failed: $REASON$", "placeholders": { "reason": { "content": "$1" } } },
+  "unknownTime": { "message": "unknown time" },
+  "unknownDevice": { "message": "unknown device" },
+  "cloudInfo": {
+    "message": "Cloud: last uploaded by \"$DEVICE$\" at $TIME$. This browser: $COUNT$ bookmarks.",
+    "placeholders": {
+      "device": { "content": "$1" },
+      "time": { "content": "$2" },
+      "count": { "content": "$3" }
+    }
+  },
+  "firstSyncTitle": { "message": "First sync" },
+  "firstSyncIntro": {
+    "message": "The cloud and this browser both hold bookmarks. Choose what happens now — afterwards, changes are kept in sync automatically."
+  },
+  "useCloud": { "message": "Use cloud" },
+  "useCloudDesc": { "message": " — replace this browser's bookmarks with the cloud copy." },
+  "useCloudWarn": { "message": "Bookmarks that exist only here will be deleted." },
+  "mergeMode": { "message": "Merge" },
+  "mergeDesc": { "message": " — keep everything here and add whatever only exists in the cloud. Nothing is deleted." },
+  "useLocal": { "message": "Use this browser" },
+  "useLocalDesc": { "message": " — upload this browser's bookmarks to the cloud, replacing the cloud copy." },
+  "useLocalWarn": {
+    "message": "The cloud copy (and its history gap) is overwritten; the previous snapshot stays in history."
+  },
+  "applyChoice": { "message": "Apply choice" },
+  "confirmUseCloud": {
+    "message": "Use cloud: bookmarks that exist only in THIS browser will be DELETED. Continue?"
+  },
+  "confirmUseLocal": {
+    "message": "Use this browser: the cloud snapshot will be REPLACED by this browser's bookmarks. Other devices will pull this on their next sync. Continue?"
+  },
+  "syncing": { "message": "Syncing…" },
+  "doneWithOps": {
+    "message": "Done.$OPS$ Sync is now active. You can close this page.",
+    "placeholders": { "ops": { "content": "$1" } }
+  },
+  "opsDetail": {
+    "message": " created $CREATED$, updated $UPDATED$, moved $MOVED$, removed $REMOVED$",
+    "placeholders": {
+      "created": { "content": "$1" },
+      "updated": { "content": "$2" },
+      "moved": { "content": "$3" },
+      "removed": { "content": "$4" }
+    }
+  },
+  "failedWithReason": { "message": "Failed: $REASON$", "placeholders": { "reason": { "content": "$1" } } }
+}
