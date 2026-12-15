@@ -19,7 +19,11 @@ Extension ──HTTPS + Bearer token──▶ Cloudflare Worker ──R2 binding
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cuipeiyu/browsersat)
 
-1. Click the button and sign in to Cloudflare. The repo is copied to your own GitHub, the R2 bucket is provisioned automatically, and the Worker is built and deployed.
+1. Click the button and sign in to Cloudflare. On first use you will be asked
+   to **connect your Git account** — this is a one-time GitHub authorization
+   (Cloudflare needs it to copy the repo into your account). After that, the
+   repo is copied, the R2 bucket is provisioned automatically, and the Worker
+   is built and deployed.
 2. Set the auth token secret (generate one with `openssl rand -hex 32`):
    ```bash
    npx wrangler secret put AUTH_TOKEN
