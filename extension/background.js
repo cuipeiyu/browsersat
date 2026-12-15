@@ -19,7 +19,7 @@
 // The uploaded snapshot still carries guids for restore alignment; the
 // client sends its hash via the X-SHA256 header and the server stores it.
 
-import { buildSnapshot, stripGuids } from './lib/snapshot.js';
+import { buildSnapshot, stripGuids, isUrlNode } from './lib/snapshot.js';
 import { alignTree } from './lib/treediff.js';
 import { sha256Hex } from './lib/util.js';
 import { headLatest, fetchLatest, uploadSnapshot } from './lib/api.js';
@@ -28,6 +28,12 @@ const DEFAULTS = { serverUrl: '', token: '', device: '', gzip: true };
 const DEBOUNCE_MS = 30 * 1000;
 const POLL_MINUTES = 5;
 const RESTORE_GUARD_MS = 5 * 60 * 1000;
+// Wipe guard: an automatic upload is refused when the bookmark count collapses
+// (e.g. Chrome sync wiping the local model) — that "change" is amplified into
+// wiping the cloud copy otherwise. Only automatic uploads are gated; an
+// explicit "Backup now" from the user always goes through.
+const WIPE_RATIO = 0.5;
+const WIPE_MIN_BASELINE = 20;
 const UPLOAD_ALARM = 'upload';
 const POLL_ALARM = 'poll';
 
@@ -42,6 +48,17 @@ function isConfigured(cfg) {
 /** Content signature: stable across devices, insensitive to guid churn. */
 async function hashSnapshot(snapshot) {
   return sha256Hex(JSON.stringify(stripGuids(snapshot)));
+}
+
+/** Number of url bookmarks in a snapshot (folders excluded). */
+function countUrlNodes(snapshot) {
+  let count = 0;
+  const walk = (node) => {
+    if (isUrlNode(node)) count++;
+    for (const child of node.children ?? []) walk(child);
+  };
+  for (const root of Object.values(snapshot.roots)) walk(root);
+  return count;
 }
 
 // ------------------------------------------------------- restore suppression
@@ -191,16 +208,32 @@ export async function uploadNow(force = false) {
 
   const snapshot = await buildSnapshot();
   const sha = await hashSnapshot(snapshot);
-  const { lastSyncedSha } = await chrome.storage.local.get({ lastSyncedSha: '' });
+  const { lastSyncedSha, lastNodeCount } = await chrome.storage.local.get({
+    lastSyncedSha: '',
+    lastNodeCount: 0,
+  });
   if (!force && sha === lastSyncedSha) {
     await chrome.storage.local.set({ lastSyncAt: Date.now() });
     return { ok: true, skipped: true, sha };
+  }
+
+  // Wipe guard: refuse automatic uploads that would replace a substantial
+  // cloud copy with a fraction of it. The user confirms via "Backup now".
+  const count = countUrlNodes(snapshot);
+  if (!force && lastNodeCount >= WIPE_MIN_BASELINE && count < lastNodeCount * WIPE_RATIO) {
+    await chrome.storage.local.set({
+      wipeBlocked: { at: Date.now(), lastNodeCount, count },
+    });
+    log('automatic upload blocked: bookmark count dropped', lastNodeCount, '->', count);
+    return { ok: false, reason: 'wipe-guard', lastNodeCount, count };
   }
 
   const res = await uploadSnapshot(cfg, snapshot, sha);
   await chrome.storage.local.set({
     lastSyncedSha: res.sha256 || sha,
     lastSyncAt: Date.now(),
+    lastNodeCount: count,
+    wipeBlocked: null,
   });
   log('uploaded', res.status, res.sha256);
   return { ok: true, status: res.status, sha: res.sha256 };
@@ -256,6 +289,8 @@ export async function restoreNow() {
       lastSyncedSha: sha,
       lastSyncAt: Date.now(),
       lastLocalChange: Date.now(),
+      lastNodeCount: countUrlNodes(snapshot),
+      wipeBlocked: null,
     });
     log('restored', ops);
     return { ok: true, ops };
@@ -293,6 +328,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         lastSyncAt: 0,
         lastSyncedSha: '',
         lastLocalChange: 0,
+        wipeBlocked: null,
       });
       const poll = await chrome.alarms.get(POLL_ALARM);
       sendResponse({
@@ -304,6 +340,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         lastLocalChange: cfg.lastLocalChange,
         restoring: await isRestoring(),
         nextPollAt: poll ? poll.scheduledTime : null,
+        wipeBlocked: cfg.wipeBlocked,
       });
     } else if (msg.type === 'backup') {
       sendResponse(await uploadNow(true).catch((e) => ({ ok: false, error: String(e) })));

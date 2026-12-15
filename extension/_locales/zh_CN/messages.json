@@ -35,6 +35,7 @@
   "notConfiguredReason": { "message": "请先配置服务器地址和 Token。" },
   "actionFailed": { "message": "操作失败。" },
   "noResponse": { "message": "无响应" },
+  "wipeBlocked": { "message": "自动备份已拦截：书签从 $1 条骤降到 $2 条。如确属有意清空，请点击「立即备份」确认上传。", "placeholders": {} },
 
   "pageTitle": { "message": "Browsersat 设置" },
   "serverUrlLabel": { "message": "服务器地址" },

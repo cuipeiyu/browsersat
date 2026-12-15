@@ -35,6 +35,7 @@
   "notConfiguredReason": { "message": "Configure server URL and token first." },
   "actionFailed": { "message": "Failed." },
   "noResponse": { "message": "no response" },
+  "wipeBlocked": { "message": "Automatic backup was blocked: bookmarks dropped from $1 to $2. If this is intended, click \"Backup now\" to confirm." },
 
   "pageTitle": { "message": "Browsersat Settings" },
   "serverUrlLabel": { "message": "Server URL" },

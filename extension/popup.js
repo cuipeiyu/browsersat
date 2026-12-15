@@ -41,6 +41,17 @@ async function refresh() {
   elSrv.textContent = state.serverUrl || '—';
   elLast.textContent = i18n('lastBackup', [fmtTime(state.lastSyncAt)]);
   elNext.textContent = nextCheckText(state.nextPollAt);
+  const wipe = document.getElementById('wipe');
+  if (state.wipeBlocked) {
+    wipe.hidden = false;
+    wipe.textContent = i18n('wipeBlocked', [
+      String(state.wipeBlocked.lastNodeCount),
+      String(state.wipeBlocked.count),
+    ]);
+  } else {
+    wipe.hidden = true;
+    wipe.textContent = '';
+  }
   lastState = state;
   return state;
 }

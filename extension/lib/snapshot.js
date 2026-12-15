@@ -1,8 +1,12 @@
 // Build a portable snapshot of the live bookmark tree.
 //
-// Format: { roots: { "<rootId>": node } } where rootId is Chrome's well-known
-// root folder id ("1" bookmark bar, "2" other bookmarks, "3" mobile bookmarks)
-// and node is { guid, title, url?, children? }.
+// Format: { roots: { "<index>": node } }. Roots are keyed by their position
+// in the tree (Chrome always returns permanent folders in the order bookmark
+// bar → other bookmarks → mobile bookmarks), so keys are identical on every
+// device and comparable in content hashes regardless of guid availability.
+// Node shape: { guid, title, url?, children? } — guid may be absent on
+// Chromium builds that do not expose it; alignment falls back to matching
+// by content in that case.
 //
 // The structure is deterministic (children in tree order, keys always created
 // in the same order), so hashing the serialized JSON yields a stable content
@@ -11,9 +15,9 @@
 export async function buildSnapshot() {
   const [tree] = await chrome.bookmarks.getTree();
   const roots = {};
-  for (const rootChild of tree.children ?? []) {
-    roots[rootChild.id] = serializeNode(rootChild);
-  }
+  (tree.children ?? []).forEach((rootChild, index) => {
+    roots[String(index)] = serializeNode(rootChild);
+  });
   return { roots };
 }
 

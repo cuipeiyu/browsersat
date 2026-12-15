@@ -28,17 +28,24 @@ export async function alignTree(wantRoots, opts = {}) {
   const prune = opts.prune !== false;
   const ops = { created: 0, updated: 0, moved: 0, removed: 0 };
   const [tree] = await chrome.bookmarks.getTree();
-  const localRoots = new Map((tree.children ?? []).map((c) => [c.id, c]));
+  const localRoots = tree.children ?? [];
+  const claimed = new Set();
 
   const wantGuids = collectGuids(wantRoots);
 
-  for (const [rootId, wantRoot] of Object.entries(wantRoots)) {
-    const localRoot = localRoots.get(rootId);
+  for (const wantRoot of Object.values(wantRoots)) {
+    // Permanent roots are matched by GUID first (Chrome assigns stable,
+    // well-known GUIDs to them). Some Chromium builds omit guid entirely,
+    // so fall back to matching by title, then by unclaimed tree order
+    // (permanent roots always come in bar → other → mobile order).
+    let localRoot = (wantRoot.guid && localRoots.find((c) => c.guid === wantRoot.guid))
+      || localRoots.find((c) => !claimed.has(c.id) && (c.title ?? '') === (wantRoot.title ?? ''))
+      || localRoots.find((c) => !claimed.has(c.id));
     if (!localRoot) {
-      // Chrome always exposes the three standard roots; missing is unexpected.
-      console.warn('[browsersat] local root not found:', rootId);
+      console.warn('[browsersat] no local root to pair with snapshot root:', wantRoot.title);
       continue;
     }
+    claimed.add(localRoot.id);
     await alignChildren(localRoot.id, wantRoot, wantGuids, ops, prune);
   }
   return ops;
@@ -52,6 +59,22 @@ function collectGuids(wantRoots) {
   };
   for (const root of Object.values(wantRoots)) walk(root);
   return guids;
+}
+
+/**
+ * Node identity: GUID equality when both sides carry one; otherwise content
+ * equality (URL for url nodes, title for folders). The content fallback keeps
+ * alignment working with snapshots from browsers that do not expose guid.
+ */
+function sameNode(child, want) {
+  if (child.guid && want.guid) return child.guid === want.guid;
+  if (isUrlNode(want)) return isUrlNode(child) && child.url === want.url;
+  return !isUrlNode(child) && (child.title ?? '') === (want.title ?? '');
+}
+
+function hasHome(child, wantChildren, wantGuids) {
+  if (child.guid && wantGuids.has(child.guid)) return true;
+  return wantChildren.some((w) => sameNode(child, w));
 }
 
 async function getChildren(parentId) {
@@ -78,21 +101,25 @@ async function alignChildren(parentId, wantNode, wantGuids, ops, prune = true) {
   // 1. prune children that have no home anywhere in the wanted tree.
   if (prune) {
     for (const child of await getChildren(parentId)) {
-      if (!wantGuids.has(child.guid)) await removeNode(child, ops);
+      if (!hasHome(child, wantChildren, wantGuids)) await removeNode(child, ops);
     }
   }
 
   // 2. place wanted children in order. Re-fetch the child list each step so
-  //    index decisions are always based on the live state.
+  //    index decisions are always based on the live state. `claimed` binds
+  //    each local instance to at most one wanted entry, so duplicate-content
+  //    siblings pair one-to-one instead of all matching the first instance.
   let position = 0;
+  const claimed = new Set();
   for (const want of wantChildren) {
     const children = await getChildren(parentId);
-    const at = children.findIndex((c) => c.guid === want.guid);
+    const at = children.findIndex((c) => !claimed.has(c.id) && sameNode(c, want));
 
     if (at === -1) {
       const props = { parentId, title: want.title ?? '', index: position };
       if (isUrlNode(want)) props.url = want.url;
       const created = await chrome.bookmarks.create(props);
+      claimed.add(created.id);
       ops.created++;
       if (!isUrlNode(want)) {
         await alignChildren(created.id, want, wantGuids, ops, prune);
@@ -101,22 +128,25 @@ async function alignChildren(parentId, wantNode, wantGuids, ops, prune = true) {
       continue;
     }
 
+    const live = children[at];
+    claimed.add(live.id);
+
     // exists: update content first, then position
-    if (children[at].title !== (want.title ?? '') || (isUrlNode(want) && children[at].url !== want.url)) {
+    if (live.title !== (want.title ?? '') || (isUrlNode(want) && live.url !== want.url)) {
       const changes = { title: want.title ?? '' };
-      if (isUrlNode(want) && children[at].url !== want.url) changes.url = want.url;
-      await chrome.bookmarks.update(children[at].id, changes);
+      if (isUrlNode(want) && live.url !== want.url) changes.url = want.url;
+      await chrome.bookmarks.update(live.id, changes);
       ops.updated++;
     }
 
     const placed = children[position];
-    if (!placed || placed.guid !== want.guid) {
-      await chrome.bookmarks.move(children[at].id, { parentId, index: position });
+    if (!placed || !sameNode(placed, want)) {
+      await chrome.bookmarks.move(live.id, { parentId, index: position });
       ops.moved++;
     }
 
     if (!isUrlNode(want)) {
-      await alignChildren(children[at].id, want, wantGuids, ops, prune);
+      await alignChildren(live.id, want, wantGuids, ops, prune);
     }
     position++;
   }
