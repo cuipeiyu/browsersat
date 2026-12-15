@@ -294,6 +294,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         lastSyncedSha: '',
         lastLocalChange: 0,
       });
+      const poll = await chrome.alarms.get(POLL_ALARM);
       sendResponse({
         configured: isConfigured(cfg),
         serverUrl: cfg.serverUrl,
@@ -302,6 +303,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         lastSyncedSha: cfg.lastSyncedSha,
         lastLocalChange: cfg.lastLocalChange,
         restoring: await isRestoring(),
+        nextPollAt: poll ? poll.scheduledTime : null,
       });
     } else if (msg.type === 'backup') {
       sendResponse(await uploadNow(true).catch((e) => ({ ok: false, error: String(e) })));

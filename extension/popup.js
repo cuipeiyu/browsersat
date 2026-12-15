@@ -3,12 +3,20 @@ function fmtTime(ms) {
   return new Date(ms).toLocaleString();
 }
 
+function fmtIn(ms) {
+  const s = Math.round((ms - Date.now()) / 1000);
+  if (s <= 0) return 'due now';
+  if (s < 60) return `in ${s}s`;
+  return `in ${Math.floor(s / 60)}m ${s % 60}s`;
+}
+
 async function refresh() {
   const state = await chrome.runtime.sendMessage({ type: 'status' });
   const dot = document.getElementById('dot');
   const elState = document.getElementById('state');
   const elSrv = document.getElementById('srv');
   const elLast = document.getElementById('last');
+  const elNext = document.getElementById('next');
 
   dot.classList.toggle('on', state.configured);
   elState.textContent = state.restoring
@@ -18,8 +26,28 @@ async function refresh() {
       : 'Not configured';
   elSrv.textContent = state.serverUrl || '—';
   elLast.textContent = `Last backup: ${fmtTime(state.lastSyncAt)}`;
+  elNext.textContent = state.nextPollAt
+    ? `Next check: ${new Date(state.nextPollAt).toLocaleTimeString()} (${fmtIn(state.nextPollAt)})`
+    : 'Next check: not scheduled (reload the extension)';
+  lastState = state;
   return state;
 }
+
+let lastState = null;
+let refetching = false;
+setInterval(() => {
+  if (!lastState || !lastState.nextPollAt) return;
+  if (lastState.nextPollAt - Date.now() <= 0) {
+    // Due time passed — poll has fired and rescheduled; fetch the new time once.
+    if (!refetching) {
+      refetching = true;
+      refresh().finally(() => { refetching = false; });
+    }
+    return;
+  }
+  const elNext = document.getElementById('next');
+  elNext.textContent = `Next check: ${new Date(lastState.nextPollAt).toLocaleTimeString()} (${fmtIn(lastState.nextPollAt)})`;
+}, 1000);
 
 async function run(button, msgType, busyLabel) {
   const result = document.getElementById('result');
