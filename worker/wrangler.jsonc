@@ -2,6 +2,10 @@
   "name": "browsersat",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // Keep variables added in the Cloudflare dashboard (Workers -> Settings ->
+  // Variables and Secrets) across `wrangler deploy` runs. Without this, every
+  // git-triggered build wipes dashboard-defined vars and AUTH_TOKEN is lost.
+  "keep_vars": true,
   "observability": {
     "enabled": true
   },
@@ -25,6 +29,8 @@
   // "routes": [
   //   { "pattern": "example.com/browsersat*", "custom_domain": false }
   // ]
-  // AUTH_TOKEN is a secret, set it once after the first deploy:
+  // AUTH_TOKEN: add it once in the Cloudflare dashboard (Workers -> Settings
+  // -> Variables and Secrets, plain-text type is fine) — keep_vars preserves
+  // it across builds. CLI alternative:
   //   npx wrangler secret put AUTH_TOKEN
 }
